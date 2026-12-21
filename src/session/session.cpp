@@ -9,6 +9,7 @@
 #include <QSaveFile>
 #include <QUuid>
 #include <sys/stat.h>
+#include <algorithm>
 
 namespace dupleo {
 
@@ -49,6 +50,7 @@ bool Session::save(QString *error) const
     QSaveFile file(QDir(directory).filePath("session.json"));
     const QJsonObject metadata{{"version", 1}, {"id", QFileInfo(directory).fileName()},
         {"title", title}, {"state", state}, {"duplex", duplex}, {"completed", completed},
+        {"calibration", calibration}, {"acquisition", acquisition},
         {"options", options.json()}, {"fronts", pagesJson(fronts)}, {"backs", pagesJson(backs)},
         {"pages", pagesJson(pages)}, {"variantKey", signature()}};
     const QByteArray data = QJsonDocument(metadata).toJson();
@@ -83,7 +85,7 @@ std::unique_ptr<Session> Session::open(const QString &directory, QString *error)
     auto session = std::make_unique<Session>();
     session->directory = directory;
     QFile metadata(QDir(directory).filePath("session.json"));
-    if (QFileInfo(directory).isSymLink() || !metadata.open(QIODevice::ReadOnly)) {
+    if (QFileInfo(directory).isSymLink() || !QFileInfo::exists(metadata.fileName())) {
         *error = QStringLiteral("Cannot open the session metadata.");
         return {};
     }
@@ -91,6 +93,10 @@ std::unique_ptr<Session> Session::open(const QString &directory, QString *error)
     session->lock->setStaleLockTime(0);
     if (!session->lock->tryLock()) {
         *error = QStringLiteral("This session is open in another Dupleo window.");
+        return {};
+    }
+    if (!metadata.open(QIODevice::ReadOnly)) {
+        *error = QStringLiteral("Cannot read the session metadata.");
         return {};
     }
     const QJsonObject data = QJsonDocument::fromJson(metadata.readAll()).object();
@@ -103,16 +109,89 @@ std::unique_ptr<Session> Session::open(const QString &directory, QString *error)
     session->state = data["state"].toString("front");
     session->duplex = data["duplex"].toBool();
     session->completed = data["completed"].toBool();
+    session->calibration = data["calibration"].toBool();
+    session->acquisition = data["acquisition"].toString();
     session->options = ScanOptions::fromJson(data["options"].toObject());
     session->fronts = readPages(data["fronts"].toArray());
     session->backs = readPages(data["backs"].toArray());
     session->pages = readPages(data["pages"].toArray());
+    session->replayAcquisition();
     return session;
+}
+
+bool Session::recordPage(const QString &directory, const QString &batch, int index,
+                         const Page &page, int replacement)
+{
+    const QString journal = QDir(directory).filePath("acquisition");
+    if (!privateDirectory(journal))
+        return false;
+    const QString name = QStringLiteral("%1-%2.json").arg(batch).arg(index, 7, 10, QLatin1Char('0'));
+    QSaveFile file(QDir(journal).filePath(name));
+    const QByteArray receipt = QJsonDocument(QJsonObject{{"page", page.json()}, {"replace", replacement}}).toJson();
+    return file.open(QIODevice::WriteOnly) && file.write(receipt) == receipt.size() && file.commit();
+}
+
+bool Session::finishAcquisition()
+{
+    const QString previous = acquisition;
+    acquisition.clear();
+    if (!save()) {
+        acquisition = previous;
+        return false;
+    }
+    const QDir journal(QDir(directory).filePath("acquisition"));
+    for (const auto &name : journal.entryList({previous + "-*.json"}, QDir::Files))
+        QFile::remove(journal.filePath(name));
+    return true;
+}
+
+void Session::replayAcquisition()
+{
+    if (acquisition.isEmpty())
+        return;
+    const QDir journal(QDir(directory).filePath("acquisition"));
+    for (const auto &name : journal.entryList({acquisition + "-*.json"}, QDir::Files | QDir::NoSymLinks, QDir::Name)) {
+        QFile receipt(journal.filePath(name));
+        if (!receipt.open(QIODevice::ReadOnly))
+            continue;
+        const auto data = QJsonDocument::fromJson(receipt.readAll()).object();
+        Page page = Page::fromJson(data["page"].toObject());
+        if (page.file.isEmpty() || !QFileInfo::exists(QDir(sources()).filePath(page.file)))
+            continue;
+        const int index = data["replace"].toInt(-1);
+        if (index >= 0 && index < pages.size()) {
+            const Page old = pages[index];
+            if (old.file != page.file) {
+                page.side = old.side == "Front" || old.side == "Back" ? old.side : QStringLiteral("Scan");
+                page.rotation = old.rotation;
+                pages[index] = page;
+            }
+        } else if (index < 0) {
+            Pages &pass = page.side == "Import" ? pages : page.side == "Back" ? backs : fronts;
+            const auto existing = std::find_if(pass.cbegin(), pass.cend(), [&](const Page &p) { return p.file == page.file; });
+            if (existing == pass.cend())
+                pass.append(page);
+        }
+        completed = false;
+    }
+    finishAcquisition();
 }
 
 bool Session::remove()
 {
-    return QDir(directory).removeRecursively();
+    const QDir root(directory);
+    if (!lock || !lock->isLocked())
+        return false;
+    bool removed = true;
+    for (const auto &entry : root.entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot)) {
+        if (entry.fileName() == "lock")
+            continue;
+        const bool ok = entry.isDir() && !entry.isSymLink() ? QDir(entry.absoluteFilePath()).removeRecursively() :
+            QFile::remove(entry.absoluteFilePath());
+        removed = ok && removed;
+    }
+    lock->unlock();
+    return removed && QDir().rmdir(directory);
 }
 
 QStringList Session::available()

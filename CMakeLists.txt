@@ -10,7 +10,7 @@ find_package(Qt6 6.4 OPTIONAL_COMPONENTS LinguistTools)
 find_package(ZLIB REQUIRED)
 
 add_library(dupleo_core STATIC
-    src/document/document.cpp src/session/session.cpp src/scanner/scanner.cpp
+    src/document/document.cpp src/session/session.cpp src/scanner/scanner.cpp src/scanner/sane.cpp
 )
 target_include_directories(dupleo_core PUBLIC src)
 target_link_libraries(dupleo_core PUBLIC Qt6::Widgets Qt6::Pdf Qt6::Network ZLIB::ZLIB)
