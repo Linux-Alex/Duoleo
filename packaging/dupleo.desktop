@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Dupleo
+GenericName=Document Scanner
+GenericName[sl]=Optični bralnik dokumentov
+GenericName[de]=Dokumentenscanner
+Comment=Scan, flip, combine and compress documents
+Comment[sl]=Skeniranje, obračanje, združevanje in stiskanje dokumentov
+Comment[de]=Dokumente scannen, wenden, zusammenführen und komprimieren
+Exec=dupleo
+TryExec=dupleo
+Icon=dupleo
+Terminal=false
+Categories=Graphics;Scanning;Qt;
+Keywords=SANE;ADF;duplex;PDF;scanner;
+StartupNotify=true
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Try a sample scan
+Name[sl]=Poskusi vzorčno skeniranje
+Name[de]=Beispielscan ausprobieren
+Exec=dupleo --demo
+Icon=dupleo
