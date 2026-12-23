@@ -2,6 +2,7 @@
 #include "session/session.h"
 
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
@@ -197,7 +198,7 @@ Variant generate(const PdfJob &job, const Profile &profile, const QString &path,
         return result;
     };
     if (job.pages.isEmpty())
-        return fail(QStringLiteral("Add pages before creating a PDF."));
+        return fail(QCoreApplication::translate("Pdf", "Add pages before creating a PDF."));
     QSaveFile output(path);
     if (!output.open(QIODevice::WriteOnly))
         return fail(output.errorString());
@@ -222,7 +223,7 @@ Variant generate(const PdfJob &job, const Profile &profile, const QString &path,
         if (!page.file.isEmpty()) {
             QImage image = pageImage(job.sources, page, job.landscape);
             if (image.isNull())
-                return fail(QStringLiteral("Page %1 could not be read from the session.").arg(i + 1));
+                return fail(QCoreApplication::translate("Pdf", "Page %1 could not be read from the session.").arg(i + 1));
             const QRectF fit = fitImage(image.size(), points);
             if (profile.dpi > 0) {
                 const QSize limit(qMax(1, int(fit.width() * profile.dpi / 72)),
@@ -234,7 +235,7 @@ Variant generate(const PdfJob &job, const Profile &profile, const QString &path,
                                                                     image.height() * 72 / fit.height())));
             const auto payload = encode(image, profile, job.cache, cancel);
             if (payload.data.isEmpty())
-                return fail(QStringLiteral("Could not encode page %1. Check available disk space.").arg(i + 1));
+                return fail(QCoreApplication::translate("Pdf", "Could not encode page %1. Check available disk space.").arg(i + 1));
             pdf.stream(base + 2, payload.dictionary, payload.data);
             resources = "<< /XObject << /Im " + integer(base + 2) + " 0 R >> >>";
             command = "q " + real(fit.width()) + " 0 0 " + real(fit.height()) + " " + real(fit.x()) + " " +
@@ -253,7 +254,7 @@ Variant generate(const PdfJob &job, const Profile &profile, const QString &path,
     if (*cancel)
         return result;
     if (!pdf.finish() || !output.commit())
-        return fail(QStringLiteral("Cannot finish writing the PDF. Check available disk space."));
+        return fail(QCoreApplication::translate("Pdf", "Cannot finish writing the PDF. Check available disk space."));
     result.path = path;
     result.bytes = QFileInfo(path).size();
     return result;
@@ -291,7 +292,7 @@ Variant generatePdf(const PdfJob &job, const Profile &profile, const Cancel &can
         return {path, QFileInfo(path).size(), dpi, profile};
     }
     if (!privateDirectory(job.cache))
-        return {{}, 0, 0, profile, 0, false, QStringLiteral("Cannot create the compression workspace.")};
+        return {{}, 0, 0, profile, 0, false, QCoreApplication::translate("Pdf", "Cannot create the compression workspace.")};
     auto result = generate(job, profile, path, cancel, progress);
     if (!result.path.isEmpty())
         storeDpi(path, result.effectiveDpi);
@@ -381,7 +382,7 @@ Variant optimizePdf(const PdfJob &job, const Target &target, const Cancel &cance
         if (trial.bytes > 0 && trial.bytes < best.bytes) {
             QFile::remove(targetPdf);
             if (!QFile::rename(scratch.fileName(), targetPdf)) {
-                trial.error = QStringLiteral("Could not keep the target-size PDF.");
+                trial.error = QCoreApplication::translate("Pdf", "Could not keep the target-size PDF.");
                 return trial;
             }
             best = trial;

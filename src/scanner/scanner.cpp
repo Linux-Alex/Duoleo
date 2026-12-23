@@ -46,7 +46,7 @@ ScanResult MockScanner::scan(const ScanRequest &request, const Cancel &cancel, c
                                  QStringLiteral("Sheet %1  ·  %2  ·  Page %3  ·  A4").arg((number + 1) / 2).arg(request.side).arg(number));
         }
         if (image.isNull()) {
-            result.error = QStringLiteral("The mock source image could not be read.");
+            result.error = QCoreApplication::translate("MockScanner", "The mock source image could not be read.");
             break;
         }
         if (request.options.mode.compare("Gray", Qt::CaseInsensitive) == 0)
@@ -57,7 +57,7 @@ ScanResult MockScanner::scan(const ScanRequest &request, const Cancel &cancel, c
         Page page{uniqueName(".png"), request.side, 0, request.options.dpi};
         QSaveFile file(QDir(request.directory).filePath(page.file));
         if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") || !file.commit()) {
-            result.error = QStringLiteral("Cannot save the scanned image. Check available disk space.");
+            result.error = QCoreApplication::translate("MockScanner", "Cannot save the scanned image. Check available disk space.");
             break;
         }
         ++result.count;

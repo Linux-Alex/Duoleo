@@ -1,6 +1,7 @@
 #include "session/session.h"
 
 #include <QCryptographicHash>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -68,15 +69,22 @@ std::unique_ptr<Session> Session::create(const ScanOptions &options, bool duplex
     if (!privateDirectory(QFileInfo(sessionRoot()).absolutePath()) || !privateDirectory(sessionRoot()) ||
         !privateDirectory(session->directory) || !privateDirectory(session->sources()) ||
         !privateDirectory(session->variants())) {
-        *error = QStringLiteral("Cannot create the private session directory.");
+        *error = QCoreApplication::translate("Session", "Cannot create the private session directory.");
         return {};
     }
     session->lock = std::make_unique<QLockFile>(QDir(session->directory).filePath("lock"));
     session->lock->setStaleLockTime(0);
     session->options = options;
     session->duplex = duplex;
-    if (!session->lock->tryLock() || !session->save(error))
+    if (!session->lock->tryLock()) {
+        *error = QCoreApplication::translate("Session", "Cannot lock the session workspace. Another Dupleo window may be using it.");
         return {};
+    }
+    if (!session->save(error)) {
+        if (error->isEmpty())
+            *error = QCoreApplication::translate("Session", "Cannot write the session metadata.");
+        return {};
+    }
     return session;
 }
 
@@ -86,23 +94,23 @@ std::unique_ptr<Session> Session::open(const QString &directory, QString *error)
     session->directory = directory;
     QFile metadata(QDir(directory).filePath("session.json"));
     if (QFileInfo(directory).isSymLink() || !QFileInfo::exists(metadata.fileName())) {
-        *error = QStringLiteral("Cannot open the session metadata.");
+        *error = QCoreApplication::translate("Session", "Cannot open the session metadata.");
         return {};
     }
     session->lock = std::make_unique<QLockFile>(QDir(directory).filePath("lock"));
     session->lock->setStaleLockTime(0);
     if (!session->lock->tryLock()) {
-        *error = QStringLiteral("This session is open in another Dupleo window.");
+        *error = QCoreApplication::translate("Session", "This session is open in another Dupleo window.");
         return {};
     }
     if (!metadata.open(QIODevice::ReadOnly)) {
-        *error = QStringLiteral("Cannot read the session metadata.");
+        *error = QCoreApplication::translate("Session", "Cannot read the session metadata.");
         return {};
     }
     const QJsonObject data = QJsonDocument::fromJson(metadata.readAll()).object();
     if (data["version"].toInt() != 1 || !privateDirectory(session->sources()) ||
         !privateDirectory(session->variants())) {
-        *error = QStringLiteral("This session is damaged or uses an unsupported format.");
+        *error = QCoreApplication::translate("Session", "This session is damaged or uses an unsupported format.");
         return {};
     }
     session->title = data["title"].toString();

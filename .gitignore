@@ -1,3 +1,21 @@
+# Build trees
 /build*/
 /CMakeUserPresets.json
+/cmake-build-*/
 *.user
+
+# Packaging scratch space
+/packages/
+/AppDir/
+*.AppImage
+*.deb
+*.rpm
+
+# Editor and tooling noise
+.vscode/
+.idea/
+*.kate-swp
+*~
+.cache/
+__pycache__/
+.DS_Store

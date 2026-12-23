@@ -2,6 +2,7 @@
 #include "session/session.h"
 
 #include <QDir>
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QHostAddress>
 #include <QImageReader>
@@ -46,18 +47,18 @@ QString scanError(const QString &details)
 {
     const QString text = details.toLower();
     if (text.contains("jammed"))
-        return QStringLiteral("Paper jam. Clear the feeder and scan the remaining sheets.");
+        return QCoreApplication::translate("SaneScanner", "Paper jam. Clear the feeder and scan the remaining sheets.");
     if (text.contains("busy"))
-        return QStringLiteral("The scanner is busy. Wait for the current job to finish and retry.");
+        return QCoreApplication::translate("SaneScanner", "The scanner is busy. Wait for the current job to finish and retry.");
     if (text.contains("out of documents") || text.contains("no documents"))
-        return QStringLiteral("The document feeder is empty. Load the sheets and try again.");
+        return QCoreApplication::translate("SaneScanner", "The document feeder is empty. Load the sheets and try again.");
     if (text.contains("cover open"))
-        return QStringLiteral("Close the scanner cover and try again.");
+        return QCoreApplication::translate("SaneScanner", "Close the scanner cover and try again.");
     if (text.contains("failed to open device") || text.contains("error during device i/o"))
-        return QStringLiteral("The scanner could not be reached. Check the IP address, power and network connection.");
+        return QCoreApplication::translate("SaneScanner", "The scanner could not be reached. Check the IP address, power and network connection.");
     if (text.contains("invalid argument") || text.contains("unrecognized option") || text.contains("bad option"))
-        return QStringLiteral("The scanner rejected the selected source, resolution or colour mode. Refresh its options.");
-    return QStringLiteral("SANE reported a scanning error. %1").arg(details.trimmed().right(500));
+        return QCoreApplication::translate("SaneScanner", "The scanner rejected the selected source, resolution or colour mode. Refresh its options.");
+    return QCoreApplication::translate("SaneScanner", "SANE reported a scanning error. %1").arg(details.trimmed().right(500));
 }
 
 struct CommandResult {
@@ -71,13 +72,13 @@ CommandResult query(const QStringList &args, const Cancel &cancel)
     configure(process);
     process.start("scanimage", args, QIODevice::ReadOnly);
     if (!process.waitForStarted(2000))
-        return {{}, QStringLiteral("Cannot start scanimage. Install sane-utils."), false};
+        return {{}, QCoreApplication::translate("SaneScanner", "Cannot start scanimage. Install sane-utils."), false};
     QElapsedTimer timer;
     timer.start();
     while (!process.waitForFinished(100) && process.state() != QProcess::NotRunning) {
         if (*cancel || timer.elapsed() >= 16000) {
             stop(process);
-            return {{}, *cancel ? QString{} : QStringLiteral("The scanner did not respond within 16 seconds."), false};
+            return {{}, *cancel ? QString{} : QCoreApplication::translate("SaneScanner", "The scanner did not respond within 16 seconds."), false};
         }
     }
     return {QString::fromUtf8(process.readAllStandardOutput()), QString::fromUtf8(process.readAllStandardError()),
@@ -101,7 +102,7 @@ QList<Device> SaneScanner::discover(const QString &ip, const Cancel &cancel, QSt
 {
     const QHostAddress address(ip.trimmed());
     if (address.isNull() || !(address.isPrivateUse() || address.isLinkLocal() || address.isLoopback())) {
-        *error = QStringLiteral("Enter a valid local scanner IP address, for example 192.168.1.153.");
+        *error = QCoreApplication::translate("SaneScanner", "Enter a valid local scanner IP address, for example 192.168.1.153.");
         return {};
     }
     const auto listed = query({"-f", "%d\t%v\t%m\t%t%n"}, cancel);
@@ -116,7 +117,7 @@ QList<Device> SaneScanner::discover(const QString &ip, const Cancel &cancel, QSt
         devices.append({fields.first(), QStringLiteral("%1 · %2").arg(fields[2], backend)});
     }
     if (devices.isEmpty() && !*cancel)
-        *error = listed.ok ? QStringLiteral("No SANE devices were discovered at %1. Check power, IP and local network discovery.").arg(ip)
+        *error = listed.ok ? QCoreApplication::translate("SaneScanner", "No SANE devices were discovered at %1. Check power, IP and local network discovery.").arg(ip)
                            : listed.errors.trimmed();
     return devices;
 }
@@ -166,10 +167,10 @@ ScanResult SaneScanner::scan(const ScanRequest &request, const Cancel &cancel, c
     if (*cancel)
         return {0, {}, true};
     if (request.options.device.isEmpty())
-        return {0, QStringLiteral("Discover and select a scanner in Scanner Settings."), false};
+        return {0, QCoreApplication::translate("SaneScanner", "Discover and select a scanner in Scanner Settings."), false};
     QTemporaryDir batch(QDir(request.directory).filePath(".scan-XXXXXX"));
     if (!batch.isValid())
-        return {0, QStringLiteral("Cannot create the scan workspace. Check available disk space."), false};
+        return {0, QCoreApplication::translate("SaneScanner", "Cannot create the scan workspace. Check available disk space."), false};
 
     const auto &options = request.options;
     QStringList args{"-d", options.device, "--format=pnm"};
@@ -188,7 +189,7 @@ ScanResult SaneScanner::scan(const ScanRequest &request, const Cancel &cancel, c
     process.setStandardOutputFile(QProcess::nullDevice());
     process.start("scanimage", args, QIODevice::ReadOnly);
     if (!process.waitForStarted(2000))
-        return {0, QStringLiteral("Cannot start scanimage. Install sane-utils."), false};
+        return {0, QCoreApplication::translate("SaneScanner", "Cannot start scanimage. Install sane-utils."), false};
 
     const QRegularExpression done("Scanned page (\\d+)\\. \\(scanner status = (0|5)\\)");
     QElapsedTimer idle;
@@ -212,12 +213,12 @@ ScanResult SaneScanner::scan(const ScanRequest &request, const Cancel &cancel, c
                 .arg(match.captured(1).toInt(), 6, 10, QLatin1Char('0')));
             QImageReader reader(candidate);
             if (!reader.size().isValid() || !reader.canRead()) {
-                result.error = QStringLiteral("The scanner returned a damaged page. Scan that sheet again.");
+                result.error = QCoreApplication::translate("SaneScanner", "The scanner returned a damaged page. Scan that sheet again.");
                 break;
             }
             Page page{uniqueName(".pnm"), request.side, 0, options.dpi};
             if (!QFile::rename(candidate, QDir(request.directory).filePath(page.file))) {
-                result.error = QStringLiteral("Cannot store a scanned page. Check available disk space.");
+                result.error = QCoreApplication::translate("SaneScanner", "Cannot store a scanned page. Check available disk space.");
                 break;
             }
             ready(page);
@@ -233,8 +234,8 @@ ScanResult SaneScanner::scan(const ScanRequest &request, const Cancel &cancel, c
         if (idle.elapsed() > 120000 || QStorageInfo(request.directory).bytesAvailable() < 32 * 1024 * 1024) {
             stop(process);
             result.error = idle.elapsed() > 120000
-                ? QStringLiteral("The scanner stopped returning pages. Check its network connection and feeder.")
-                : QStringLiteral("Storage is almost full. Free disk space before scanning more pages.");
+                ? QCoreApplication::translate("SaneScanner", "The scanner stopped returning pages. Check its network connection and feeder.")
+                : QCoreApplication::translate("SaneScanner", "Storage is almost full. Free disk space before scanning more pages.");
             break;
         }
     } while (process.state() != QProcess::NotRunning || process.bytesAvailable());
