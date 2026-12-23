@@ -53,6 +53,7 @@ Controller::Controller(QObject *parent)
     });
     connect(&m_scanner, &ScannerSetup::applied, this, &Controller::scannerApplied);
 
+    applyLanguage();
     diskSpace();
     resetVariants();
     refresh();
