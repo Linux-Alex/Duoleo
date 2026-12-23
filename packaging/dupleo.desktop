@@ -12,8 +12,11 @@ TryExec=dupleo
 Icon=dupleo
 Terminal=false
 Categories=Graphics;Scanning;Qt;
-Keywords=SANE;ADF;duplex;PDF;scanner;
+Keywords=SANE;ADF;duplex;PDF;scanner;scan;compress;
+Keywords[sl]=SANE;ADF;obojestransko;PDF;optični bralnik;skeniranje;stiskanje;
+Keywords[de]=SANE;ADF;Duplex;PDF;Scanner;Scannen;Komprimieren;
 StartupNotify=true
+StartupWMClass=dupleo
 Actions=Demo;
 
 [Desktop Action Demo]

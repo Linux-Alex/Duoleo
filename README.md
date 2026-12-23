@@ -1,61 +1,232 @@
 # Dupleo
 
+<img src="docs/screenshots/landing.png" alt="The Dupleo welcome screen" width="820">
+
 **Scan. Flip. Combine. Compress.**
 
-Dupleo is a Linux desktop application for scanning both sides of a stack through a simplex automatic document feeder and exporting an email-friendly PDF. Its image processing, PDF rendering, session storage and compression run locally.
+Dupleo is a Linux desktop application for scanning **both sides of a paper stack through a
+single-sided (simplex) automatic document feeder** and exporting an email-friendly PDF. It
+does the manual-duplex trick for you: scan the fronts, flip the whole stack back into the
+feeder, scan the backs, and Dupleo interleaves the two passes into a correctly ordered
+document.
 
-## Install on Kubuntu 26.04
+Everything happens on your own machine. Images, PDF rendering, compression and session
+storage are local, and the interface is built with Qt 6 and Kirigami, so it follows the
+Plasma colour scheme, icon theme, scaling and screen reader settings.
 
-Install the AMD64 package from this checkout.
+## Highlights
+
+- **Manual duplex from a simplex feeder** – two passes in, one ordered document out, with a
+  calibratable reconstruction profile per scanner.
+- **Recovery that respects your time** – every scanned page is journaled before it enters the
+  session, so a crash, a paper jam or a closed laptop never loses a pass.
+- **Six compression profiles plus a target size search** – see the real size of every
+  variant, compare the original with the compressed PDF side by side, and let Dupleo search
+  for the sharpest result below a size limit.
+- **Page editing** – rotate, reorder, duplicate, delete, insert blanks, and find suspected
+  blank pages. Every edit is undoable.
+- **Localised** – complete English, Slovenian and German translations, switchable at runtime.
+- **Small footprint** – the whole application is a Qt 6 + Kirigami binary. No network
+  services, no telemetry.
+
+## Screenshots
+
+| Duplex workflow | Flip the stack |
+| --- | --- |
+| ![Workflow](docs/screenshots/review.png) | ![Flip](docs/screenshots/flip.png) |
+| The page list, the paper preview and the compression panel. | The single instruction that makes manual duplex work. |
+
+| PDF preview | Compare original and compressed |
+| --- | --- |
+| ![Preview](docs/screenshots/preview.png) | ![Compare](docs/screenshots/compare.png) |
+| Inspect any variant before you send it. | Both PDFs at the same page and zoom. |
+
+| Page assignment | Reconstruction order |
+| --- | --- |
+| ![Assign](docs/screenshots/assign.png) | ![Order](docs/screenshots/order.png) |
+| Repair a mismatched pass and insert blanks explicitly. | Calibrate a scanner's feeder order and rotations. |
+
+| Scanner configuration | Saved sessions |
+| --- | --- |
+| ![Scanner](docs/screenshots/scanner.png) | ![Sessions](docs/screenshots/sessions.png) |
+| Discover SANE devices and query their real capabilities. | Recover or delete earlier scans. |
+
+| Settings | German | Slovenian |
+| --- | --- | --- |
+| ![Settings](docs/screenshots/settings.png) | ![Deutsch](docs/screenshots/review-de.png) | ![Slovenščina](docs/screenshots/review-sl.png) |
+
+## Install
+
+### Debian and Ubuntu package
 
 ```bash
-sudo apt install ./build/packages/dupleo_0.1.0_amd64.deb
+sudo apt install ./dupleo_0.2.0_amd64.deb
+```
+
+Download the package from the [releases page](https://github.com/Linux-Alex/Duoleo/releases).
+It installs the binary, the desktop entry, the icon and the translation catalogs, and
+declares the runtime packages Dupleo needs: `sane-utils`, `sane-airscan`, the Kirigami and Qt
+Quick QML modules, `xdg-utils` and the Qt SVG and image format plugins.
+
+### AppImage
+
+```bash
+chmod +x Dupleo-0.2.0-x86_64.AppImage
+./Dupleo-0.2.0-x86_64.AppImage
+```
+
+The AppImage carries Qt, Kirigami, the Breeze style and the QML modules with it, so it runs
+on distributions that do not package those. `scanimage` is still expected from the system,
+because it talks to your scanner drivers.
+
+### Try it without a scanner
+
+```bash
 dupleo --demo
 ```
 
-Dupleo appears under Graphics in the application launcher. The sample uses a virtual feeder. Select **Start scanning**, then **Ready to scan backs** to run both passes.
+The sample opens a virtual feeder with five numbered sheets. Press **Start scanning**, then
+**Ready to scan backs**, and you get a ten page document with real PDF output.
 
-To remove the package, run `sudo apt remove dupleo`. Your Dupleo sessions and settings remain in your home directory.
+## Scanning a document
 
-## Scan a document
+1. Open **Scanner settings…** from the drawer, discover the scanners on your local network,
+   and pick a device, an ADF source, a colour mode, a resolution and an A4 orientation.
+2. Load the fronts into the feeder and choose **New manual duplex scan**.
+3. Press **Start scanning**. Dupleo reads every sheet.
+4. When the flip screen appears, turn the **whole stack over together** and reload it without
+   reordering the sheets, then press **Ready to scan backs**.
+5. If the two passes have different page counts, Dupleo asks you to resolve it: scan more
+   backs, rescan the pass, or open **Assign pages…** and drop the surplus pages or insert
+   explicit blanks. No page is silently discarded.
+6. Review the result, pick a compression profile, and save the PDF.
 
-1. Open **Scanner → Discover and configure**. Enter the scanner IP and choose a discovered backend and its ADF source. A4 landscape at 300 DPI in colour is the default when supported.
-2. Load the fronts in the feeder. Choose **New manual duplex scan**, then **Start scanning**.
-3. When prompted, turn the whole stack over and reload it without changing the order of the sheets. Choose **Ready to scan backs**.
-4. Review the reconstructed pages. If counts differ, scan additional backs, rescan or open **Assign pages** to rearrange the two passes and place blanks explicitly.
-5. Generate PDF variants and check their actual file sizes. Double-click a profile to inspect it. Use **Compression → Compare original and selected PDF** to inspect both copies at the same zoom.
-6. Save a PDF or export all generated variants. **Compose email with attachment** saves the selected file and asks the configured desktop composer to open it. Check the attachment in the draft before sending.
+Use **Calibrate manual duplex…** the first time you scan with a new backend. Scan two or
+three numbered sheets, then choose the order and rotations that make the preview read
+1, 2, 3, 4 with every arrow pointing up. Dupleo stores the profile per scanner device, so
+later scans are reconstructed correctly from the first page.
 
-Use **Scanner → Calibrate manual duplex** with two or three numbered sheets to save the feeder’s page order and rotations. Run calibration again if you change the backend or how you flip the stack.
+## Compression and email
 
-The default scanner is `192.168.1.153`. Local discovery identified an HP DeskJet Ink Advantage 5200 with a simplex ADF. See [Scanner investigation](docs/scanner-investigation.md) for backend options and measured capabilities.
+Every profile is rendered from the original scans, so the sizes you see are the sizes you
+get.
+
+| Profile | Resolution | Codec |
+| --- | --- | --- |
+| Original | native | lossless Flate |
+| High quality | 250 DPI | JPEG |
+| Balanced | 200 DPI | JPEG |
+| Email | 150 DPI | JPEG |
+| Small file | 120 DPI | JPEG |
+| Maximum compression | 96 DPI | JPEG |
+| Custom | your choice | Flate, JPEG or CCITT Group 4 |
+| Target size | searched | searched |
+
+**Compress to target size…** tries progressively harder settings until the PDF fits under
+the limit you set, and never goes below your minimum resolution and JPEG quality. The panel
+reports what it actually achieved and whether the target was reached.
+
+The sidebar also estimates the MIME size after base64 encoding and compares it with the
+message and attachment limits from **Settings…**, so you know whether a PDF will survive an
+email gateway before you attach it. **Compose email with attachment…** saves the selected
+variant and hands it to your configured mail client. Dupleo never sends anything itself —
+check the draft before you press send.
+
+## Translations
+
+Dupleo ships complete catalogs for:
+
+- **English** (source)
+- **Slovenščina**
+- **Deutsch**
+
+Pick a language in **Settings…**, or let Dupleo follow the system locale. The switch takes
+effect immediately, without a restart.
+
+## Where your data lives
+
+| What | Where |
+| --- | --- |
+| Settings | `$XDG_CONFIG_HOME/dupleo/` (`~/.config/dupleo/`) |
+| Sessions, originals, generated PDFs | `$XDG_STATE_HOME/dupleo/sessions/` (`~/.local/state/dupleo/sessions/`) |
+| Exported PDFs | wherever you save them |
+
+Session directories are created with 0700 permissions and every file inside with 0600, so
+other users on the machine cannot read your scans. **Saved sessions…** lists them, restores
+them, or deletes them with their cached PDFs. Automatic cleanup of finished sessions is
+opt-in in **Settings…**.
 
 ## Build from source
 
 ```bash
-./scripts/install-dependencies.sh
-./scripts/build.sh
+./scripts/install-dependencies.sh   # APT, asks for administrator privileges
+./scripts/build.sh                  # configure, build, run the tests
 ./scripts/run-dev.sh --demo
-./scripts/package-deb.sh
 ```
 
-The dependency script uses APT and asks for administrator privileges. Dupleo itself runs without administrator privileges. The build requires GCC or Clang with C++20, CMake 3.21+, Qt 6.10+ Widgets, Concurrent, Network, PDF and PDF Widgets, zlib and libtiff development headers. Qt Linguist tooling builds the Slovenian and German catalogs. Qt Test is required when tests are enabled.
+Requirements: a C++20 compiler, CMake 3.21+, Qt 6.8 or newer (Core, Gui, Concurrent, Network,
+PDF, QML, Quick, QuickControls2, Svg, Test, LinguistTools) and Kirigami 6 for Qt 6, plus
+zlib and libtiff development headers.
 
-At runtime, the package uses Qt 6, the Qt image format plugins, zlib, libtiff, `scanimage` from sane-utils, sane-airscan and xdg-utils. Install HPLIP’s SANE backend if you use the HP backend. Install Qt Wayland for a native Wayland session. `airscan-discover`, Avahi CLI tools and Poppler CLI tools are useful for diagnostics and verification.
-
-For a user-local source installation and removal:
+Install to your home directory and remove it again:
 
 ```bash
 cmake --install build --prefix "$HOME/.local"
 ./scripts/uninstall.sh
 ```
 
-## Sessions and verification
+### Tests
 
-Settings are written through Qt under `$XDG_CONFIG_HOME/dupleo/` or `~/.config/dupleo/`. Originals, session metadata and generated PDF variants are kept under `$XDG_STATE_HOME/dupleo/sessions/` or `~/.local/state/dupleo/sessions/`. Recover sessions via **File → Recover or delete sessions**. Automatic cleanup of completed sessions is opt-in. Exported files remain where you saved them.
+```bash
+ctest --test-dir build --output-on-failure
+```
 
-Run `ctest --test-dir build --output-on-failure` for the core and offscreen UI suites. To run read-only capability queries for the project scanner, use `DUPLEO_PROBE_IP=192.168.1.153 QT_QPA_PLATFORM=offscreen build/dupleo_tests scannerDiscovery`. The virtual SANE integration test uses SANE's `test` device. Neither test runs a physical acquisition.
+`dupleo_tests` covers reconstruction, session recovery, SANE parsing, the mock feeder, PDF
+encoding, import and email limits. `dupleo_workflow_tests` drives the controller through a
+full duplex scan, the editing operations, variant generation, the target size search and a
+real PDF export. The SANE integration test uses the `test` backend and never touches a
+physical scanner.
 
-Imported PDFs are rasterized one page at a time for editing and compression. Searchable text, annotations and vector content from those PDF files are flattened in the export. Landscape and portrait output use A4 with proportional image fit. The Slovenian and German catalogs are prepared for translation and currently fall back to English for unfinished strings.
+### Packaging
 
-See [Architecture](docs/architecture.md) for the processing and recovery design.
+```bash
+./scripts/package-deb.sh        # build/packages/dupleo_<version>_amd64.deb
+./scripts/package-appimage.sh   # build/packages/Dupleo-<version>-x86_64.AppImage
+```
+
+The AppImage script stages the install tree with `cmake --install`, fetches `linuxdeploy`
+and its Qt plugin into the build tree on first use, bundles the libraries, plugins and QML
+modules, and writes a single executable image.
+
+### Screenshots
+
+```bash
+./scripts/screenshots.sh
+```
+
+The application can render its own screens (`dupleo --capture <file> --capture-stage <stage>`)
+without a display server. The script uses that to regenerate everything in
+`docs/screenshots/`.
+
+## Project layout
+
+```
+src/document/   page model, blank detection, image fitting
+src/session/    private session directories, locking, acquisition journal
+src/scanner/    SANE adapter, mock feeder, capability parsing
+src/pdf/        incremental PDF writer, compression profiles, target size search
+src/export/     file copy, MIME estimate, mail client handoff
+src/backend/    controller, list models, image provider, PDF preview for QML
+src/qml/        Kirigami interface
+tests/          core and workflow test suites
+packaging/      desktop entry
+resources/      icon and translation catalogs
+```
+
+More detail on the processing and recovery design is in
+[docs/architecture.md](docs/architecture.md); the scanner capabilities measured on the
+development machine are in [docs/scanner-investigation.md](docs/scanner-investigation.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

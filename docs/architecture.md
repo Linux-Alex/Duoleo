@@ -25,10 +25,28 @@ its entry in session metadata. In-progress passes and committed pages are offere
 recovery. A partial image still being transferred when the process terminates can require
 rescanning.
 
-Full-resolution processing is page-at-a-time. Preview and thumbnail work use a separate
-thread pool, with a bounded thumbnail cache and one full preview request in flight.
-Worker jobs report progress through queued Qt callbacks. Storage is checked before job
-start and while scanning.
+Full-resolution processing is page-at-a-time. Thumbnails and previews are served by a
+stateless image provider, so Qt Quick loads them on its own image thread pool and caches
+them by URL. Worker jobs report progress through queued Qt callbacks. Storage is checked
+before job start and while scanning.
+
+## Interface
+
+The window is a Kirigami application. A single controller object owns the session and
+exposes the workflow to QML as properties, invokables and signals; two list models expose
+the pages and the compression variants; the image provider turns a session page, a
+rotation and an edge length into a thumbnail or a preview. Dialogs are overlay sheets that
+read their data from the controller and hand the result back.
+
+Confirmations are requested by the controller as a single pending action and answered
+through one answer call, which keeps each decision next to the code that needs it. Errors
+from the core library, from QML and from the models all travel through the same status
+message and the same warning presentation.
+
+Translations live in Qt catalogs. Strings in QML use qsTr(), strings in the core library
+use QCoreApplication::translate() with per-file contexts, and switching the language
+installs a new translator, re-evaluates the QML bindings and reloads the models without a
+restart.
 
 ## PDF export and compression
 
@@ -42,8 +60,10 @@ Target compression searches a bounded set of resolution and quality settings, re
 colour until configured alternatives are needed. It reports the smallest result it
 generated when the target is unreachable within the requested parameters. Exact file
 sizes come from committed PDF files. A document signature and encoding settings identify
-cached variants. Preview and comparison use Qt PDF. PDF imports are flattened at up to
-300 DPI, with a 6000-pixel edge limit for large source pages.
+cached variants. The preview and the side-by-side comparison render the compressed pages
+with QPdfDocument into cached PNG files inside the session directory, so the interface
+needs no extra QML module for them. PDF imports are flattened at up to 300 DPI, with a
+6000-pixel edge limit for large source pages.
 
 MIME estimation accounts for base64 expansion and CRLF line breaks after every 76 characters.
 The email indicator tests both the raw attachment limit and the encoded total-message budget.
