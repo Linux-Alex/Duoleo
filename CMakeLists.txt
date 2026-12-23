@@ -32,6 +32,7 @@ add_library(dupleo_backend STATIC
     src/backend/controller.cpp
     src/backend/documentmodel.cpp
     src/backend/imageprovider.cpp
+    src/backend/preview.cpp
     src/backend/requests.cpp
     src/backend/scannersetup.cpp
     src/backend/sessions.cpp
@@ -113,7 +114,7 @@ set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "sane-utils, sane-airscan, xdg-utils, qml6-module-org-kde-kirigami, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtquick-pdf, qml6-module-org-kde-qqc2desktopstyle | qml6-module-org-kde-breeze, qt6-svg-plugins, qt6-image-formats-plugins")
+    "sane-utils, sane-airscan, xdg-utils, qml6-module-org-kde-kirigami, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-org-kde-qqc2desktopstyle | qml6-module-org-kde-breeze, qt6-svg-plugins, qt6-image-formats-plugins")
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, libsane-hpaio, kf6-breeze-icon-theme")
 set(CPACK_GENERATOR DEB)
 include(CPack)

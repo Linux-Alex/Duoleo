@@ -76,9 +76,7 @@ Kirigami.ApplicationWindow {
         function onAssignPagesRequested() { assignSheet.open() }
         function onTargetEditorRequested() { targetSheet.open() }
         function onCustomProfileRequested() { customSheet.open() }
-        function onPdfPreviewRequested(selectedPath, originalPath, name, page, originalLabel) {
-            pdfSheet.show(selectedPath, originalPath, name, page, originalLabel)
-        }
+        function onPdfPreviewRequested() { pdfSheet.open() }
         function onSaveDialogRequested(index, proposal) {
             if (index < 0) {
                 attachmentDialog.selectedFile = proposal

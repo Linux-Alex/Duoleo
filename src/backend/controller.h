@@ -8,9 +8,11 @@
 #include <QFutureWatcher>
 #include <QObject>
 #include <QTimer>
+#include <QHash>
 #include <QtConcurrentRun>
 #include <functional>
 
+class QPdfDocument;
 class QTranslator;
 
 namespace dupleo {
@@ -47,6 +49,13 @@ class Controller : public QObject {
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(bool landscape READ landscape NOTIFY changed)
     Q_PROPERTY(QString applicationVersion READ applicationVersion CONSTANT)
+    Q_PROPERTY(QString previewImageUrl READ previewImageUrl NOTIFY previewChanged)
+    Q_PROPERTY(QString previewOriginalImageUrl READ previewOriginalImageUrl NOTIFY previewChanged)
+    Q_PROPERTY(bool previewComparing READ previewComparing NOTIFY previewChanged)
+    Q_PROPERTY(int previewPageCount READ previewPageCount NOTIFY previewChanged)
+    Q_PROPERTY(int previewPage READ previewPage NOTIFY previewChanged)
+    Q_PROPERTY(QString previewName READ previewName NOTIFY previewChanged)
+    Q_PROPERTY(QString previewOriginalLabel READ previewOriginalLabel NOTIFY previewChanged)
     Q_PROPERTY(bool askPending READ askPending NOTIFY askChanged)
     Q_PROPERTY(QString askTitle READ askTitle NOTIFY askChanged)
     Q_PROPERTY(QString askText READ askText NOTIFY askChanged)
@@ -96,6 +105,13 @@ public:
     void setLanguage(const QString &code);
     bool landscape() const { return m_session ? m_session->options.landscape : true; }
     QString applicationVersion() const;
+    QString previewImageUrl() const;
+    QString previewOriginalImageUrl() const;
+    bool previewComparing() const { return m_previewComparing; }
+    int previewPageCount() const { return m_previewPageCount; }
+    int previewPage() const { return m_previewPage; }
+    QString previewName() const { return m_previewName; }
+    QString previewOriginalLabel() const { return m_previewOriginalLabel; }
     bool askPending() const { return bool(m_pending); }
     QString askTitle() const { return m_askTitle; }
     QString askText() const { return m_askText; }
@@ -150,6 +166,10 @@ public:
     Q_INVOKABLE void openSelectedInViewer();
     Q_INVOKABLE void openFolder();
     Q_INVOKABLE void requestPdfPreview(int index, bool compare);
+    Q_INVOKABLE void closePreview();
+    Q_INVOKABLE void setPreviewPage(int page);
+    Q_INVOKABLE void stepPreviewPage(int delta);
+    Q_INVOKABLE void stepPreviewZoom(int direction);
 
     Q_INVOKABLE QVariantMap assignmentData() const;
     Q_INVOKABLE QString pageThumbnail(const QVariantMap &page, int edge) const;
@@ -201,8 +221,8 @@ signals:
     void renameRequested(const QString &current);
     void settingsRequested();
     void aboutRequested();
-    void pdfPreviewRequested(const QString &selected, const QString &original,
-                             const QString &title, int page, const QString &originalLabel);
+    void pdfPreviewRequested();
+    void previewChanged();
     void closeRequested();
 
 private:
@@ -219,6 +239,14 @@ private:
     QString m_statusMessage;
     QString m_stepTitle, m_stepDescription, m_primaryText, m_secondaryText;
     QString m_freeSpaceText, m_documentSummary, m_previewUrl, m_variantDetails, m_previewKey;
+    QString m_previewOriginalUrl, m_previewName, m_previewOriginalLabel;
+    QString m_previewVariantKey, m_previewOriginalKey;
+    QHash<QString, QString> m_previewCache;
+    std::unique_ptr<QPdfDocument> m_previewVariant, m_previewOriginal;
+    int m_previewPageCount = 0;
+    int m_previewPage = 0;
+    int m_previewWidth = 1400;
+    bool m_previewComparing = false;
     QString m_askTitle, m_askText, m_askAcceptText;
     QString m_language;
     QTimer m_elapsed;
@@ -244,6 +272,7 @@ private:
     void refresh();
     void syncModel(int row = -1);
     void updatePreview();
+    void renderPreview();
     void refreshVariantDetails();
     void message(const QString &text, bool error = false);
     void ask(const QString &title, const QString &text, const QString &accept, std::function<void()> action);

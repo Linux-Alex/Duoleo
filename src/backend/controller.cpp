@@ -15,6 +15,7 @@
 #include <QJsonObject>
 #include <QLocale>
 #include <QMimeData>
+#include <QPdfDocument>
 #include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>

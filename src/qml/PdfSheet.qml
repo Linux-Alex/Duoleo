@@ -1,18 +1,11 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Layouts
-import QtQuick.Pdf
 import org.kde.kirigami as Kirigami
+import Dupleo
 
 QQC.Dialog {
     id: sheet
-
-    property string selectedPath
-    property string originalPath
-    property string variantName
-    property string originalLabel
-    property int startPage: 0
-    property real zoom: 1.0
 
     parent: QQC.Overlay.overlay
     x: Math.round((parent.width - width) / 2)
@@ -22,59 +15,47 @@ QQC.Dialog {
     modal: true
     closePolicy: QQC.Popup.CloseOnEscape
 
-    function show(selected, original, name, page, originalTitle) {
-        selectedPath = selected
-        originalPath = original
-        variantName = name
-        originalLabel = originalTitle
-        startPage = page
-        open()
-    }
+    onClosed: App.closePreview()
 
-    function goTo(page) {
-        selectedView.goToPage(page)
-        if (sheet.originalPath.length > 0)
-            originalView.goToPage(page)
-    }
+    header: Rectangle {
+        implicitHeight: headerRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+        color: Kirigami.Theme.backgroundColor
 
-    onOpened: {
-        selectedView.goToPage(startPage)
-        if (originalPath.length > 0)
-            originalView.goToPage(startPage)
-    }
-
-    header: QQC.ToolBar {
         RowLayout {
+            id: headerRow
             anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.smallSpacing
+            anchors.rightMargin: Kirigami.Units.smallSpacing
             spacing: Kirigami.Units.smallSpacing
 
             QQC.ToolButton {
                 icon.name: "go-previous"
                 text: qsTr("Previous page")
                 display: QQC.AbstractButton.IconOnly
+                enabled: App.previewPage > 0
                 QQC.ToolTip.text: text
                 QQC.ToolTip.visible: hovered
-                enabled: selectedView.currentPage > 0
-                onClicked: sheet.goTo(selectedView.currentPage - 1)
+                onClicked: App.stepPreviewPage(-1)
             }
             QQC.ToolButton {
                 icon.name: "go-next"
                 text: qsTr("Next page")
                 display: QQC.AbstractButton.IconOnly
+                enabled: App.previewPage + 1 < App.previewPageCount
                 QQC.ToolTip.text: text
                 QQC.ToolTip.visible: hovered
-                enabled: selectedView.currentPage + 1 < selectedView.document.pageCount
-                onClicked: sheet.goTo(selectedView.currentPage + 1)
+                onClicked: App.stepPreviewPage(1)
             }
             QQC.Label {
-                text: (selectedView.currentPage + 1) + " / " + Math.max(1, selectedView.document.pageCount)
+                text: (App.previewPage + 1) + " / " + Math.max(1, App.previewPageCount)
             }
 
             Item { Layout.fillWidth: true }
 
             QQC.Label {
-                text: sheet.variantName
+                text: App.previewName
                 font.bold: true
+                elide: Text.ElideRight
             }
 
             QQC.ToolButton {
@@ -83,7 +64,7 @@ QQC.Dialog {
                 display: QQC.AbstractButton.IconOnly
                 QQC.ToolTip.text: text
                 QQC.ToolTip.visible: hovered
-                onClicked: sheet.zoom = Math.max(0.25, sheet.zoom / 1.25)
+                onClicked: App.stepPreviewZoom(-1)
             }
             QQC.ToolButton {
                 icon.name: "zoom-in"
@@ -91,15 +72,7 @@ QQC.Dialog {
                 display: QQC.AbstractButton.IconOnly
                 QQC.ToolTip.text: text
                 QQC.ToolTip.visible: hovered
-                onClicked: sheet.zoom = Math.min(6.0, sheet.zoom * 1.25)
-            }
-            QQC.ToolButton {
-                icon.name: "zoom-fit-best"
-                text: qsTr("Fit page")
-                display: QQC.AbstractButton.IconOnly
-                QQC.ToolTip.text: text
-                QQC.ToolTip.visible: hovered
-                onClicked: sheet.zoom = 1.0
+                onClicked: App.stepPreviewZoom(1)
             }
             QQC.ToolButton {
                 icon.name: "window-close"
@@ -119,19 +92,24 @@ QQC.Dialog {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: Kirigami.Units.smallSpacing
-            visible: sheet.originalPath.length > 0
+            visible: App.previewComparing
 
             QQC.Label {
-                text: sheet.originalLabel
+                text: App.previewOriginalLabel
                 font.bold: true
             }
 
-            PdfScrollablePageView {
-                id: originalView
+            QQC.ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                document: PdfDocument { source: sheet.originalPath }
-                renderScale: sheet.zoom
+                clip: true
+
+                Image {
+                    source: App.previewOriginalImageUrl
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                }
             }
         }
 
@@ -141,17 +119,22 @@ QQC.Dialog {
             spacing: Kirigami.Units.smallSpacing
 
             QQC.Label {
-                visible: sheet.originalPath.length > 0
-                text: sheet.variantName
+                visible: App.previewComparing
+                text: App.previewName
                 font.bold: true
             }
 
-            PdfScrollablePageView {
-                id: selectedView
+            QQC.ScrollView {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                document: PdfDocument { source: sheet.selectedPath }
-                renderScale: sheet.zoom
+                clip: true
+
+                Image {
+                    source: App.previewImageUrl
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                }
             }
         }
     }

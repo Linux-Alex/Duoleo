@@ -127,7 +127,9 @@ void captureScreen(QQuickWindow *window, Controller *controller,
             state->idle = 0;
             return;
         }
-        if (++state->idle > 10 || state->ticks > 900)
+        // The PDF views need a moment to load the document and render a page.
+        const int settle = stage == "preview" || stage == "compare" ? 30 : 10;
+        if (++state->idle > settle || state->ticks > 900)
             finish();
     });
     poll->start();

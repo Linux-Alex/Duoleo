@@ -529,18 +529,4 @@ void Controller::composeAttachment(const QString &path, const QString &handler)
             mime->kill();
     });
 }
-
-void Controller::requestPdfPreview(int index, bool compare)
-{
-    if (!canWork() || m_session->pages.isEmpty()) {
-        message(tr("Scan or import pages before exporting a PDF."));
-        return;
-    }
-    const int page = qMax(0, m_currentPage);
-    ensureVariant(index, [this, compare, page](const Variant &variant) {
-        const Variant original = m_variantList.isEmpty() ? Variant{} : m_variantList.first();
-        emit pdfPreviewRequested(variant.path, compare ? original.path : QString{}, variant.profile.name,
-                                 page, tr("Original · %1").arg(formatSize(original.bytes)));
-    });
-}
 }
