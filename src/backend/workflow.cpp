@@ -26,6 +26,8 @@ void Controller::openScannerSetup()
 
 void Controller::scannerApplied()
 {
+    QSettings().setValue("scanner/setupDismissed", false);
+    refresh();
     if (!m_afterSetup)
         return;
     auto action = std::move(m_afterSetup);

@@ -48,6 +48,8 @@ class Controller : public QObject {
     Q_PROPERTY(QString variantDetails READ variantDetails NOTIFY variantChanged)
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY languageChanged)
     Q_PROPERTY(bool landscape READ landscape NOTIFY changed)
+    Q_PROPERTY(bool scannerConfigured READ scannerConfigured NOTIFY changed)
+    Q_PROPERTY(QString scannerSummary READ scannerSummary NOTIFY changed)
     Q_PROPERTY(QString applicationVersion READ applicationVersion CONSTANT)
     Q_PROPERTY(QString previewImageUrl READ previewImageUrl NOTIFY previewChanged)
     Q_PROPERTY(QString previewOriginalImageUrl READ previewOriginalImageUrl NOTIFY previewChanged)
@@ -104,6 +106,8 @@ public:
     QString language() const { return m_language; }
     void setLanguage(const QString &code);
     bool landscape() const { return m_session ? m_session->options.landscape : true; }
+    bool scannerConfigured() const;
+    QString scannerSummary() const;
     QString applicationVersion() const;
     QString previewImageUrl() const;
     QString previewOriginalImageUrl() const;
@@ -126,6 +130,7 @@ public:
     Q_INVOKABLE void newDemoScan();
     Q_INVOKABLE void startCalibration();
     Q_INVOKABLE void openScannerSetup();
+    Q_INVOKABLE void scannerSetupClosed();
     Q_INVOKABLE void scannerApplied();
     Q_INVOKABLE void startScanning();
     Q_INVOKABLE void secondaryAction();

@@ -13,6 +13,27 @@ QString Controller::applicationVersion() const
     return QCoreApplication::applicationVersion();
 }
 
+bool Controller::scannerConfigured() const
+{
+    const ScanOptions options = loadScanOptions();
+    return options.mock || !options.device.isEmpty();
+}
+
+QString Controller::scannerSummary() const
+{
+    const ScanOptions options = loadScanOptions();
+    if (options.mock)
+        return tr("Virtual feeder");
+    if (options.device.isEmpty())
+        return tr("No scanner configured");
+    const QString backend = options.device.section(u':', 0, 0);
+    const QString source = options.source.isEmpty() ? tr("Default source") : options.source;
+    const QString mode = options.mode == "Color" ? tr("Colour")
+        : options.mode == "Gray" ? tr("Grayscale")
+        : options.mode == "Lineart" ? tr("Black and white") : options.mode;
+    return tr("%1 · %2 · %3 · %4 DPI").arg(backend, source, mode).arg(options.dpi);
+}
+
 void Controller::selectVariant(int index)
 {
     setVariantIndex(index);
@@ -84,6 +105,14 @@ void Controller::openTargetProfile()
     if (!canWork() || !reviewMode())
         return;
     emit targetEditorRequested();
+}
+
+void Controller::scannerSetupClosed()
+{
+    // Dismissing the setup without picking a scanner should not make it appear
+    // on every start. The landing page keeps offering it.
+    if (!scannerConfigured())
+        QSettings().setValue("scanner/setupDismissed", true);
 }
 
 void Controller::requestSettings()

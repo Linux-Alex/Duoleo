@@ -10,17 +10,23 @@ QQC.AbstractButton {
     property string title
     property string subtitle
 
+    // On hover the whole card inverts to the highlight colour, so the icon and
+    // the labels have to switch to the highlighted text colour with it.
+    readonly property bool inverted: card.hovered || card.visualFocus || card.down
+    readonly property color foreground: inverted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+    readonly property color accent: inverted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.highlightColor
+
     implicitWidth: Kirigami.Units.gridUnit * 16
     implicitHeight: row.implicitHeight + Kirigami.Units.largeSpacing * 2
 
     background: Kirigami.ShadowedRectangle {
-        color: card.hovered ? Kirigami.Theme.hoverColor : Kirigami.Theme.backgroundColor
+        color: card.inverted ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
         border.width: card.visualFocus ? 1 : 0
         border.color: Kirigami.Theme.focusColor
         radius: Kirigami.Units.cornerRadius
-        shadow.size: 8
+        shadow.size: card.inverted ? 12 : 8
         shadow.color: Qt.rgba(0, 0, 0, 0.15)
-        shadow.yOffset: 2
+        shadow.yOffset: card.inverted ? 4 : 2
     }
 
     contentItem: RowLayout {
@@ -36,7 +42,7 @@ QQC.AbstractButton {
                 source: card.iconName
                 implicitWidth: Kirigami.Units.iconSizes.large
                 implicitHeight: Kirigami.Units.iconSizes.large
-                color: Kirigami.Theme.highlightColor
+                color: card.accent
             }
         }
 
@@ -47,13 +53,15 @@ QQC.AbstractButton {
             QQC.Label {
                 Layout.fillWidth: true
                 text: card.title
+                color: card.foreground
                 font.bold: true
                 elide: Text.ElideRight
             }
             QQC.Label {
                 Layout.fillWidth: true
                 text: card.subtitle
-                opacity: 0.75
+                color: card.foreground
+                opacity: 0.8
                 wrapMode: Text.WordWrap
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
             }

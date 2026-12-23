@@ -48,6 +48,19 @@ install -Dm644 "${project_dir}/packaging/dupleo.desktop" "${app_dir}/dupleo.desk
 install -Dm644 "${project_dir}/resources/icons/dupleo.svg" "${app_dir}/dupleo.svg"
 cp "${app_dir}/dupleo.svg" "${app_dir}/.DirIcon"
 
+# Qt plugin types that are neither referenced by the binary nor deployed by the
+# Qt plugin, but are needed at runtime: the Wayland buffer integrations (without
+# them a Wayland session aborts in the graphics backend) and the SVG icon engine.
+plugins_root="$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || echo /usr/lib/x86_64-linux-gnu/qt6/plugins)"
+for specification in \
+    "iconengines/libqsvgicon.so" \
+    "wayland-graphics-integration-client/libqt-plugin-wayland-egl.so" \
+    "wayland-graphics-integration-client/libshm-emulation-server.so"; do
+    source_file="${plugins_root}/${specification}"
+    [[ -f "${source_file}" ]] || continue
+    install -Dm755 "${source_file}" "${app_dir}/usr/plugins/${specification}"
+done
+
 # The Breeze style modules are selected at runtime instead of being imported
 # from QML, so the import scanner does not see them.
 qml_root="$(qmake6 -query QT_INSTALL_QML 2>/dev/null || echo /usr/lib/x86_64-linux-gnu/qt6/qml)"
@@ -65,7 +78,7 @@ export ARCH="${arch}"
 export QMAKE="$(command -v qmake6 || command -v qmake)"
 export QML_SOURCES_PATHS="${project_dir}/src/qml"
 export EXTRA_PLATFORM_PLUGINS="libqwayland.so;libqoffscreen.so"
-export EXTRA_QT_PLUGINS="iconengines;imageformats"
+export EXTRA_QT_PLUGINS="iconengines;imageformats;xcbglintegrations;wayland-graphics-integration-client;wayland-shell-integration;wayland-decoration-client;platformthemes;platforminputcontexts"
 export OUTPUT="${output_dir}/Dupleo-${version}-${arch}.AppImage"
 export NO_STRIP=1
 mkdir -p "${output_dir}"

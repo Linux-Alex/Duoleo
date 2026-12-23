@@ -60,7 +60,7 @@ Plasma colour scheme, icon theme, scaling and screen reader settings.
 ### Debian and Ubuntu package
 
 ```bash
-sudo apt install ./dupleo_0.2.0_amd64.deb
+sudo apt install ./dupleo_0.2.1_amd64.deb
 ```
 
 Download the package from the [releases page](https://github.com/Linux-Alex/Duoleo/releases).
@@ -71,8 +71,8 @@ Quick QML modules, `xdg-utils` and the Qt SVG and image format plugins.
 ### AppImage
 
 ```bash
-chmod +x Dupleo-0.2.0-x86_64.AppImage
-./Dupleo-0.2.0-x86_64.AppImage
+chmod +x Dupleo-0.2.1-x86_64.AppImage
+./Dupleo-0.2.1-x86_64.AppImage
 ```
 
 The AppImage carries Qt, Kirigami, the Breeze style and the QML modules with it, so it runs
@@ -90,8 +90,9 @@ The sample opens a virtual feeder with five numbered sheets. Press **Start scann
 
 ## Scanning a document
 
-1. Open **Scanner settings…** from the drawer, discover the scanners on your local network,
-   and pick a device, an ADF source, a colour mode, a resolution and an A4 orientation.
+1. Open **Scanner…** in the toolbar, discover the scanners on your local network, and pick a
+   device, an ADF source, a colour mode, a resolution and an A4 orientation. Dupleo opens
+   this dialog by itself when it starts and no scanner has been configured yet.
 2. Load the fronts into the feeder and choose **New manual duplex scan**.
 3. Press **Start scanning**. Dupleo reads every sheet.
 4. When the flip screen appears, turn the **whole stack over together** and reload it without

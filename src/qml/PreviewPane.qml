@@ -21,6 +21,7 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         contentWidth: Math.max(width, sheet.width + Kirigami.Units.largeSpacing * 2)
         contentHeight: Math.max(height, sheet.height + Kirigami.Units.largeSpacing * 2)
+        visible: App.pageCount > 0
 
         QQC.ScrollBar.vertical: QQC.ScrollBar {}
         QQC.ScrollBar.horizontal: QQC.ScrollBar {}
@@ -58,48 +59,85 @@ Item {
         }
     }
 
-    Kirigami.PlaceholderMessage {
+    ColumnLayout {
         anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 6
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4, Kirigami.Units.gridUnit * 26)
+        spacing: Kirigami.Units.largeSpacing
         visible: App.pageCount === 0
-        icon.name: "image-x-generic"
-        text: qsTr("No page selected")
-        explanation: qsTr("Select a page on the left to inspect it here.")
+
+        Kirigami.PlaceholderMessage {
+            Layout.fillWidth: true
+            icon.name: App.hasSession ? "scanner" : "image-x-generic"
+            text: App.hasSession ? qsTr("No pages scanned yet") : qsTr("No document open")
+            explanation: App.hasSession
+                ? qsTr("Load the sheets into the feeder and start scanning.")
+                : qsTr("Start a scan or import a document to begin.")
+        }
+
+        QQC.Button {
+            Layout.alignment: Qt.AlignHCenter
+            visible: App.hasSession && !App.busy
+            text: App.primaryText.length > 0 ? App.primaryText : qsTr("Start scanning")
+            icon.name: "media-playback-start"
+            highlighted: true
+            onClicked: App.startScanning()
+        }
     }
 
-    RowLayout {
-        anchors.right: parent.right
+    Kirigami.ShadowedRectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.margins: Kirigami.Units.smallSpacing
-        spacing: 0
+        anchors.bottomMargin: Kirigami.Units.gridUnit * 1.6
+        visible: App.pageCount > 0
+        width: zoomRow.implicitWidth + Kirigami.Units.largeSpacing * 2
+        height: zoomRow.implicitHeight + Kirigami.Units.smallSpacing * 2
+        color: Kirigami.Theme.backgroundColor
+        radius: height / 2
+        border.width: 1
+        border.color: Qt.rgba(0, 0, 0, 0.12)
+        shadow.size: 8
+        shadow.color: Qt.rgba(0, 0, 0, 0.2)
+        shadow.yOffset: 2
 
-        QQC.ToolButton {
-            icon.name: "zoom-out"
-            text: qsTr("Zoom out")
-            display: QQC.AbstractButton.IconOnly
-            QQC.ToolTip.text: text
-            QQC.ToolTip.visible: hovered
-            onClicked: pane.zoom = Math.max(0.25, pane.zoom / 1.15)
-        }
-        QQC.ToolButton {
-            icon.name: "zoom-fit-best"
-            text: qsTr("Fit page")
-            display: QQC.AbstractButton.IconOnly
-            QQC.ToolTip.text: text
-            QQC.ToolTip.visible: hovered
-            onClicked: {
-                pane.zoom = 1.0
-                flick.contentX = 0
-                flick.contentY = 0
+        RowLayout {
+            id: zoomRow
+            anchors.centerIn: parent
+            spacing: 0
+
+            QQC.ToolButton {
+                icon.name: "zoom-out"
+                text: qsTr("Zoom out")
+                display: QQC.AbstractButton.IconOnly
+                QQC.ToolTip.text: text
+                QQC.ToolTip.visible: hovered
+                onClicked: pane.zoom = Math.max(0.25, pane.zoom / 1.15)
             }
-        }
-        QQC.ToolButton {
-            icon.name: "zoom-in"
-            text: qsTr("Zoom in")
-            display: QQC.AbstractButton.IconOnly
-            QQC.ToolTip.text: text
-            QQC.ToolTip.visible: hovered
-            onClicked: pane.zoom = Math.min(5.0, pane.zoom * 1.15)
+            QQC.Label {
+                text: Math.round(pane.zoom * 100) + "%"
+                opacity: 0.75
+                Layout.minimumWidth: Kirigami.Units.gridUnit * 3
+                horizontalAlignment: Text.AlignHCenter
+            }
+            QQC.ToolButton {
+                icon.name: "zoom-fit-best"
+                text: qsTr("Fit page")
+                display: QQC.AbstractButton.IconOnly
+                QQC.ToolTip.text: text
+                QQC.ToolTip.visible: hovered
+                onClicked: {
+                    pane.zoom = 1.0
+                    flick.contentX = 0
+                    flick.contentY = 0
+                }
+            }
+            QQC.ToolButton {
+                icon.name: "zoom-in"
+                text: qsTr("Zoom in")
+                display: QQC.AbstractButton.IconOnly
+                QQC.ToolTip.text: text
+                QQC.ToolTip.visible: hovered
+                onClicked: pane.zoom = Math.min(5.0, pane.zoom * 1.15)
+            }
         }
     }
 }

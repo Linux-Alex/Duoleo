@@ -19,12 +19,44 @@ Kirigami.ApplicationWindow {
         padding: 0
         title: App.hasSession ? App.stepTitle : "Dupleo"
 
+        // Everything needed for the everyday flow sits in the header. The drawer
+        // keeps the rest: calibration, saved sessions, settings, about and quit.
         actions: [
             Kirigami.Action {
-                text: App.primaryText
+                text: App.primaryText.length > 0 ? App.primaryText : qsTr("Start scanning")
                 icon.name: "media-playback-start"
                 visible: App.primaryVisible
                 onTriggered: App.startScanning()
+            },
+            Kirigami.Action {
+                text: qsTr("New scan")
+                icon.name: "document-new"
+                tooltip: qsTr("New manual duplex scan")
+                shortcut: StandardKey.New
+                visible: !App.primaryVisible
+                enabled: !App.busy
+                onTriggered: App.newDuplexScan()
+            },
+            Kirigami.Action {
+                text: qsTr("Import…")
+                icon.name: "document-open"
+                tooltip: qsTr("Import PDF or images")
+                enabled: !App.busy
+                onTriggered: App.requestImport()
+            },
+            Kirigami.Action {
+                text: qsTr("Scanner…")
+                icon.name: "scanner"
+                tooltip: qsTr("Scanner settings")
+                enabled: !App.busy
+                onTriggered: App.openScannerSetup()
+            },
+            Kirigami.Action {
+                text: qsTr("Save PDF…")
+                icon.name: "document-save"
+                shortcut: StandardKey.Save
+                visible: App.reviewMode && !App.busy
+                onTriggered: App.requestSave(App.variantIndex)
             },
             Kirigami.Action {
                 text: qsTr("Cancel")
@@ -129,7 +161,6 @@ Kirigami.ApplicationWindow {
                 text: qsTr("Scanner settings…")
                 icon.name: "scanner"
                 enabled: !App.busy
-                visible: App.hasSession
                 onTriggered: App.openScannerSetup()
             },
             Kirigami.Action {
@@ -209,6 +240,8 @@ Kirigami.ApplicationWindow {
         visible: App.askPending
         title: App.askTitle
         subtitle: App.askText
+        preferredWidth: Kirigami.Units.gridUnit * 26
+        maximumWidth: Kirigami.Units.gridUnit * 30
         standardButtons: Kirigami.Dialog.NoButton
         closePolicy: QQC.Popup.CloseOnEscape
         customFooterActions: [
@@ -227,6 +260,8 @@ Kirigami.ApplicationWindow {
 
     Kirigami.PromptDialog {
         id: calibrationDialog
+        preferredWidth: Kirigami.Units.gridUnit * 26
+        maximumWidth: Kirigami.Units.gridUnit * 30
         title: qsTr("Manual duplex calibration")
         subtitle: qsTr("Use two or three A4 sheets. Write a large page number and an arrow pointing to the top of each side. Put 1 and 2 on the first sheet, 3 and 4 on the second, and 5 and 6 on the third if used. Load the odd sides for the first pass, then flip the stack as shown. After scanning, choose the order and rotations that make the preview read 1, 2, 3, 4 and optionally 5, 6 upright.")
         standardButtons: Kirigami.Dialog.NoButton

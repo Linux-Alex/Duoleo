@@ -321,5 +321,9 @@ void Controller::startup(bool demo)
             return;
         }
     }
+    // Nothing to recover and no scanner configured yet: the first thing the
+    // application needs is a device to scan with.
+    if (!scannerConfigured() && !QSettings().value("scanner/setupDismissed", false).toBool())
+        emit scannerSetupRequested();
 }
 }

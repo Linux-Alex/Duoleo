@@ -9,6 +9,7 @@ Kirigami.OverlaySheet {
 
     title: qsTr("Scanner Settings")
     onOpened: App.scanner.reload()
+    onClosed: App.scannerSetupClosed()
 
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
